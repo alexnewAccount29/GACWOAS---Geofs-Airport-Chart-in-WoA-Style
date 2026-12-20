@@ -1,0 +1,832 @@
+// ==UserScript==
+// @name         GACWOAS - GeoFS Airport Charts in WoA™ Style
+// @namespace    GACWOAS
+// @version      1.0.0
+// @description  Airport chart viewer for GeoFS: bottom-bar button, airport search (IATA/ICAO/name/city), personal chart library, zoom/pan/rotate/night mode.
+// @match        https://www.geo-fs.com/geofs.php*
+// @match        https://geo-fs.com/geofs.php*
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    if (window.__gacwoas) return;
+    window.__gacwoas = true;
+
+    /* ------------------------------------------------------------------ *
+     *  Constants
+     * ------------------------------------------------------------------ */
+    const VERSION = '2.0.0';
+    const LOGO = 'data:image/png;base64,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';
+    const AIRPORT_CSV = 'https://davidmegginson.github.io/ourairports-data/airports.csv';
+    const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    const DB_MAX_AGE = 30 * 864e5; // refresh airport list monthly
+    const TYPES = [
+        ['apt', 'Airport diagram'],
+        ['sid', 'SID'],
+        ['star', 'STAR'],
+        ['iap', 'Approach'],
+        ['oth', 'Other']
+    ];
+    const TYPE_LABEL = Object.fromEntries(TYPES);
+
+    /* ------------------------------------------------------------------ *
+     *  Small helpers
+     * ------------------------------------------------------------------ */
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+    function h(tag, attrs, ...kids) {
+        const el = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs || {})) {
+            if (k === 'class') el.className = v;
+            else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+            else if (v !== false && v != null) el.setAttribute(k, v);
+        }
+        for (const c of kids.flat()) if (c != null && c !== false) el.append(c);
+        return el;
+    }
+
+    function lsGet(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+    }
+    function lsSet(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignore */ }
+    }
+
+    function guessType(name) {
+        const n = name.toLowerCase().replace(/[_\-.]+/g, ' ');
+        if (/\b(sid|dep|departure)\b/.test(n)) return 'sid';
+        if (/\b(star|arr|arrival)\b/.test(n)) return 'star';
+        if (/\b(ils|loc|rnav|rnp|vor|ndb|gnss|iap|app|appch|approach)\b/.test(n)) return 'iap';
+        if (/(apt|airport|ground|taxi|diagram|adc|parking|layout)/.test(n)) return 'apt';
+        return 'oth';
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Storage (IndexedDB): charts + cached airport list
+     * ------------------------------------------------------------------ */
+    const store = {
+        _db: null,
+        open() {
+            if (!this._db) {
+                this._db = new Promise((res, rej) => {
+                    const r = indexedDB.open('gacwoas', 1);
+                    r.onupgradeneeded = () => {
+                        const d = r.result;
+                        d.createObjectStore('charts', { keyPath: 'id' }).createIndex('icao', 'icao');
+                        d.createObjectStore('meta');
+                    };
+                    r.onsuccess = () => res(r.result);
+                    r.onerror = () => rej(r.error);
+                });
+            }
+            return this._db;
+        },
+        async run(name, mode, fn) {
+            const db = await this.open();
+            return new Promise((res, rej) => {
+                const t = db.transaction(name, mode);
+                const rq = fn(t.objectStore(name));
+                t.oncomplete = () => res(rq && rq.result);
+                t.onerror = t.onabort = () => rej(t.error);
+            });
+        },
+        charts(icao) { return this.run('charts', 'readonly', s => s.index('icao').getAll(icao)); },
+        put(c) { return this.run('charts', 'readwrite', s => s.put(c)); },
+        del(id) { return this.run('charts', 'readwrite', s => s.delete(id)); },
+        getMeta(k) { return this.run('meta', 'readonly', s => s.get(k)); },
+        setMeta(k, v) { return this.run('meta', 'readwrite', s => s.put(v, k)); }
+    };
+
+    /* ------------------------------------------------------------------ *
+     *  Airport database (OurAirports, cached locally)
+     * ------------------------------------------------------------------ */
+    function parseCSV(text, onRow) {
+        let row = [], f = '', q = false;
+        for (let i = 0, n = text.length; i < n; i++) {
+            const c = text.charCodeAt(i);
+            if (q) {
+                if (c === 34) {
+                    if (text.charCodeAt(i + 1) === 34) { f += '"'; i++; } else q = false;
+                } else f += text[i];
+            } else if (c === 34) q = true;
+            else if (c === 44) { row.push(f); f = ''; }
+            else if (c === 10) { row.push(f); onRow(row); row = []; f = ''; }
+            else if (c !== 13) f += text[i];
+        }
+        if (f || row.length) { row.push(f); onRow(row); }
+    }
+
+    function indexAirports(rows) {
+        for (const a of rows) a.s = ' ' + (a.c + ' ' + a.i + ' ' + a.n + ' ' + a.m).toLowerCase();
+        return rows;
+    }
+
+    let airportPromise = null;
+    function loadAirports() {
+        if (!airportPromise) {
+            airportPromise = (async () => {
+                try {
+                    const cached = await store.getMeta('airports');
+                    if (cached && Date.now() - cached.t < DB_MAX_AGE && cached.rows.length) {
+                        return indexAirports(cached.rows);
+                    }
+                } catch (e) { /* no cache */ }
+
+                const resp = await fetch(AIRPORT_CSV);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const text = await resp.text();
+
+                const rows = [];
+                let col = null;
+                const rank = { large_airport: 'L', medium_airport: 'M', small_airport: 'S' };
+                parseCSV(text, r => {
+                    if (!col) {
+                        col = {};
+                        r.forEach((name, i) => (col[name] = i));
+                        return;
+                    }
+                    const t = rank[r[col.type]];
+                    if (!t) return;
+                    rows.push({
+                        c: r[col.ident],
+                        i: r[col.iata_code] || '',
+                        n: r[col.name],
+                        m: r[col.municipality] || '',
+                        k: r[col.iso_country] || '',
+                        la: +r[col.latitude_deg],
+                        lo: +r[col.longitude_deg],
+                        t
+                    });
+                });
+                if (!rows.length) throw new Error('empty airport list');
+                store.setMeta('airports', { t: Date.now(), rows }).catch(() => {});
+                return indexAirports(rows);
+            })();
+            airportPromise.catch(() => { airportPromise = null; });
+        }
+        return airportPromise;
+    }
+
+    const TYPE_RANK = { L: 0, M: 1, S: 2 };
+    function searchAirports(list, query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return [];
+        const hits = [];
+        for (const a of list) {
+            const c = a.c.toLowerCase(), i = a.i.toLowerCase();
+            let sc = 99;
+            if (c === q || i === q) sc = 0;
+            else if (c.startsWith(q) || (i && i.startsWith(q))) sc = 1;
+            else {
+                const at = a.s.indexOf(' ' + q);
+                if (at >= 0) sc = 2;
+                else if (a.s.includes(q)) sc = 3;
+            }
+            if (sc < 99) hits.push([sc * 10 + TYPE_RANK[a.t], a]);
+        }
+        hits.sort((x, y) => x[0] - y[0]);
+        return hits.slice(0, 30).map(x => x[1]);
+    }
+
+    function distNm(lat1, lon1, lat2, lon2) {
+        const R = 3440.065, d = Math.PI / 180;
+        const dLat = (lat2 - lat1) * d, dLon = (lon2 - lon1) * d;
+        const x = Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1 * d) * Math.cos(lat2 * d) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(x));
+    }
+
+    function aircraftPosition() {
+        try {
+            const p = window.geofs.aircraft.instance.llaLocation;
+            if (p && isFinite(p[0]) && isFinite(p[1])) return { lat: p[0], lon: p[1] };
+        } catch (e) { /* not ready */ }
+        return null;
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Styles
+     * ------------------------------------------------------------------ */
+    const css = `
+    #gac-launch{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+        background:transparent;border:0;padding:0 10px;margin:0;cursor:pointer;min-width:0;height:auto;
+        line-height:1;opacity:.92;transition:transform .12s,opacity .12s}
+    #gac-launch:hover{opacity:1;transform:scale(1.12)}
+    #gac-launch.on{filter:drop-shadow(0 0 5px #5db4ff)}
+    #gac-launch img{height:26px;width:26px;display:block;pointer-events:none}
+    #gac-launch.floating{position:fixed;left:8px;bottom:8px;z-index:99991;background:rgba(20,30,45,.8);
+        border-radius:8px;padding:6px}
+
+    #gac-panel{position:fixed;left:0;top:64px;bottom:46px;width:300px;max-width:100vw;display:none;
+        flex-direction:column;z-index:99990;background:rgba(205,214,228,.93);color:#101820;
+        font:12px/1.35 Arial,Helvetica,sans-serif;box-shadow:2px 0 16px rgba(0,0,0,.4);
+        border-radius:0 8px 8px 0;overflow:hidden;box-sizing:border-box}
+    #gac-panel *{box-sizing:border-box}
+    #gac-panel.open{display:flex}
+    #gac-panel.wide{width:min(780px,96vw)}
+
+    #gac-panel button,#gac-panel select,#gac-panel input{font-family:inherit;font-size:12px;margin:0;
+        text-transform:none;letter-spacing:normal}
+    #gac-panel button{cursor:pointer;color:#101820;background:rgba(255,255,255,.55);
+        border:1px solid rgba(0,0,0,.18);border-radius:4px;padding:5px 9px;min-width:0;height:auto;
+        line-height:1.2;box-shadow:none}
+    #gac-panel button:hover{background:rgba(255,255,255,.9)}
+
+    #gac-head{display:flex;align-items:center;gap:8px;padding:8px 8px 2px 10px}
+    #gac-head img{width:36px;height:36px;flex:none}
+    #gac-titles{flex:1;min-width:0}
+    #gac-title{margin:0;padding:0;font:900 27px/1 Arial,Helvetica,sans-serif;letter-spacing:-.5px;color:#000}
+    #gac-sub{font-weight:700;font-size:11px;margin-top:2px;color:#000}
+    #gac-panel .gac-icon{width:26px;height:26px;padding:0;font-size:14px;flex:none}
+
+    #gac-searchrow{display:flex;gap:5px;padding:6px 10px 0}
+    #gac-search{flex:1;min-width:0;padding:6px 9px;border-radius:12px;border:1px solid rgba(0,0,0,.2);
+        background:rgba(255,255,255,.75);color:#101820;outline:none;height:auto;width:auto}
+    #gac-search:focus{background:#fff;border-color:#2d5fa8}
+
+    #gac-view{position:relative;flex:1 1 auto;min-height:110px;margin:7px 10px 0;overflow:hidden;
+        background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.18);border-radius:6px;
+        cursor:grab;touch-action:none}
+    #gac-view:active{cursor:grabbing}
+    #gac-view.drop{outline:2px dashed #2d5fa8;outline-offset:-4px}
+    #gac-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        text-align:center;padding:16px;font-size:12px;color:#101820;pointer-events:none}
+    #gac-img{position:absolute;left:50%;top:50%;max-width:none!important;max-height:none!important;
+        transform-origin:50% 50%;background:#fff;display:none;user-select:none;-webkit-user-drag:none;
+        pointer-events:none}
+    #gac-view.night #gac-img{filter:invert(1) hue-rotate(180deg) brightness(.92)}
+    #gac-tools{position:absolute;top:5px;right:5px;display:none;gap:3px;z-index:2}
+    #gac-view.has #gac-tools{display:flex}
+    #gac-panel #gac-tools button{width:26px;height:26px;padding:0;background:rgba(16,24,32,.78);
+        color:#fff;border:0;font-size:14px}
+    #gac-panel #gac-tools button:hover{background:rgba(16,24,32,.95)}
+    #gac-cap{position:absolute;left:6px;bottom:5px;max-width:70%;padding:2px 7px;border-radius:9px;
+        background:rgba(16,24,32,.72);color:#fff;font-size:10.5px;display:none;pointer-events:none;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #gac-view.has #gac-cap{display:block}
+
+    #gac-lower{flex:0 0 38%;overflow:auto;margin:7px 10px 0;padding-right:2px}
+    #gac-lower::-webkit-scrollbar{width:6px}
+    #gac-lower::-webkit-scrollbar-thumb{background:rgba(0,0,0,.3);border-radius:3px}
+    #gac-panel .gac-row{display:flex;flex-direction:column;width:100%;text-align:left;margin-bottom:4px;
+        padding:5px 9px}
+    .gac-row b{font-size:12px}
+    .gac-row .gac-n{font-size:11.5px}
+    .gac-row small,.gac-bar small{font-size:10.5px;color:#3a4b5e}
+    .gac-msg{padding:10px 4px;text-align:center;color:#26384b}
+    .gac-bar{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+    .gac-ttl{display:flex;flex-direction:column;min-width:0}
+    .gac-ttl b,.gac-ttl small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gac-tools{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}
+    #gac-panel .gac-tools select{flex:1;min-width:90px;padding:4px;border-radius:4px;height:auto;
+        border:1px solid rgba(0,0,0,.2);background:rgba(255,255,255,.75);color:#101820;width:auto}
+    .gac-grp{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#2a3d52;
+        margin:6px 2px 3px}
+    .gac-crow{display:flex;gap:3px;margin-bottom:3px}
+    #gac-panel .gac-crow .gac-cname{flex:1;min-width:0;text-align:center;overflow:hidden;
+        text-overflow:ellipsis;white-space:nowrap;padding:6px 8px}
+    #gac-panel .gac-crow .gac-mini{width:26px;padding:0;flex:none}
+    #gac-panel .gac-crow.on .gac-cname{background:#2d5fa8;color:#fff;border-color:#2d5fa8}
+    .gac-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;font-size:11px}
+    .gac-links a{color:#1b4a8a}
+
+    #gac-foot{padding:4px 10px 6px;font-size:10.5px;color:#2a3d52;display:flex;justify-content:space-between;
+        gap:8px}
+    #gac-status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #gac-ver{flex:none;opacity:.8}
+    `;
+
+    /* ------------------------------------------------------------------ *
+     *  UI
+     * ------------------------------------------------------------------ */
+    const prefs = Object.assign({ night: false, wide: false, open: false, last: null }, lsGet('gacwoas.prefs', {}));
+    const savePrefs = () => lsSet('gacwoas.prefs', prefs);
+
+    const S = { airports: null, airport: null, charts: [], chart: null, objURL: null, typeSel: 'auto' };
+
+    const img = h('img', { id: 'gac-img', draggable: 'false', alt: '' });
+    const ph = h('div', { id: 'gac-ph' }, 'Chart shown here after choose the chart that searched below');
+    const cap = h('div', { id: 'gac-cap' });
+    const view = h('div', { id: 'gac-view' }, ph, img, cap);
+    const search = h('input', {
+        id: 'gac-search', type: 'search', autocomplete: 'off', spellcheck: 'false',
+        placeholder: 'Search by IATA / ICAO / airport name / city'
+    });
+    const lower = h('div', { id: 'gac-lower' });
+    const statusEl = h('div', { id: 'gac-status' }, 'Ready.');
+
+    const btn = (label, title, onclick, cls) => h('button', { class: cls || '', title, onclick }, label);
+
+    const viewTools = h('div', { id: 'gac-tools' },
+        btn('−', 'Zoom out', () => zoomAt(1 / 1.3, 0, 0)),
+        btn('+', 'Zoom in', () => zoomAt(1.3, 0, 0)),
+        btn('⤢', 'Fit to window', () => fit()),
+        btn('1:1', 'Actual size', () => actualSize()),
+        btn('⟳', 'Rotate 90°', () => rotate()),
+        btn('◐', 'Night mode (invert)', () => toggleNight()),
+        btn('✕', 'Close chart', () => closeChart())
+    );
+    view.append(viewTools);
+
+    const widenBtn = btn('⇔', 'Wider / narrower panel', () => {
+        panel.classList.toggle('wide');
+        prefs.wide = panel.classList.contains('wide');
+        savePrefs();
+        setTimeout(() => S.chart && fit(), 30);
+    }, 'gac-icon');
+
+    const panel = h('div', { id: 'gac-panel' },
+        h('div', { id: 'gac-head' },
+            h('img', { src: LOGO, alt: '' }),
+            h('div', { id: 'gac-titles' },
+                h('div', { id: 'gac-title' }, 'GACWOAS'),
+                h('div', { id: 'gac-sub' }, 'Geofs Airport chart in WoA™ Style')),
+            widenBtn,
+            btn('✕', 'Close', () => setOpen(false), 'gac-icon')),
+        h('div', { id: 'gac-searchrow' },
+            search,
+            btn('📍', 'Airports nearest to your aircraft', () => showNearest(), 'gac-icon')),
+        view,
+        lower,
+        h('div', { id: 'gac-foot' }, statusEl, h('span', { id: 'gac-ver' }, 'v' + VERSION + ' · unofficial'))
+    );
+
+    const launch = h('button', {
+        id: 'gac-launch', type: 'button', title: 'GACWOAS – Airport Charts',
+        onclick: () => setOpen(!panel.classList.contains('open'))
+    }, h('img', { src: LOGO, alt: 'GACWOAS' }));
+
+    function setStatus(msg) { statusEl.textContent = msg; statusEl.title = msg; }
+
+    function setOpen(on) {
+        panel.classList.toggle('open', on);
+        launch.classList.toggle('on', on);
+        prefs.open = on;
+        savePrefs();
+        if (on) { ensureAirportsLoaded(); if (S.chart) setTimeout(fit, 30); }
+    }
+
+    // Keep GeoFS from reacting to keys / wheel / mouse while using the panel.
+    ['keydown', 'keyup', 'keypress', 'wheel', 'mousedown', 'mouseup', 'touchstart', 'contextmenu', 'click']
+        .forEach(ev => panel.addEventListener(ev, e => {
+            if (ev === 'contextmenu') return;
+            e.stopPropagation();
+        }));
+
+    /* ------------------------------------------------------------------ *
+     *  Search + airport lists
+     * ------------------------------------------------------------------ */
+    function ensureAirportsLoaded() {
+        if (S.airports) return Promise.resolve(S.airports);
+        if (!lower.childElementCount) showMsg('Loading airport database…');
+        return loadAirports().then(list => {
+            S.airports = list;
+            setStatus(list.length.toLocaleString() + ' airports loaded.');
+            if (search.value.trim()) runSearch();
+            else if (!S.airport) showMsg('Type an airport above, or tap 📍 for the nearest ones.');
+            return list;
+        }).catch(err => {
+            setStatus('Airport database unavailable (' + err.message + ').');
+            if (!S.airport) showMsg('Could not load the airport list. You can still type a 4-letter ICAO code and press Enter.');
+            return null;
+        });
+    }
+
+    function showMsg(text) { lower.replaceChildren(h('div', { class: 'gac-msg' }, text)); }
+
+    function airportRow(a, extra) {
+        return h('button', { class: 'gac-row', onclick: () => openAirport(a) },
+            h('b', {}, a.c + (a.i ? ' / ' + a.i : '')),
+            h('span', { class: 'gac-n' }, a.n),
+            h('small', {}, [a.m, a.k].filter(Boolean).join(', ') + (extra ? ' · ' + extra : '')));
+    }
+
+    function showResults(list, extraFn) {
+        if (!list.length) return showMsg('No airport found.');
+        lower.replaceChildren(...list.map(a => airportRow(a, extraFn && extraFn(a))));
+        lower.scrollTop = 0;
+    }
+
+    let searchTimer = 0;
+    function runSearch() {
+        const q = search.value.trim();
+        if (!q) {
+            if (S.airport) renderCharts();
+            else showMsg('Type an airport above, or tap 📍 for the nearest ones.');
+            return;
+        }
+        if (!S.airports) { ensureAirportsLoaded(); return; }
+        showResults(searchAirports(S.airports, q));
+    }
+
+    search.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(runSearch, 120);
+    });
+
+    search.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const q = search.value.trim().toUpperCase();
+        const hits = S.airports ? searchAirports(S.airports, q) : [];
+        if (hits.length && (hits[0].c === q || hits[0].i === q || hits.length === 1)) openAirport(hits[0]);
+        else if (/^[A-Z0-9]{3,4}$/.test(q) && !hits.length) {
+            openAirport({ c: q, i: '', n: 'Airport ' + q, m: '', k: '' }); // manual ICAO
+        } else runSearch();
+    });
+
+    async function showNearest() {
+        const pos = aircraftPosition();
+        if (!pos) return setStatus('Aircraft position not available yet.');
+        const list = await ensureAirportsLoaded();
+        if (!list) return setStatus('Airport database unavailable.');
+        const near = list
+            .map(a => [distNm(pos.lat, pos.lon, a.la, a.lo), a])
+            .sort((x, y) => x[0] - y[0])
+            .slice(0, 8);
+        const d = new Map(near.map(([nm, a]) => [a, nm]));
+        search.value = '';
+        S.airport = null;
+        showResults(near.map(x => x[1]), a => d.get(a).toFixed(1) + ' nm');
+        setStatus('Nearest airports to your aircraft.');
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Airport chart list
+     * ------------------------------------------------------------------ */
+    async function openAirport(a, quiet) {
+        S.airport = a;
+        prefs.last = a;
+        savePrefs();
+        search.value = '';
+        try {
+            S.charts = await store.charts(a.c);
+        } catch (e) {
+            S.charts = [];
+            setStatus('Local storage unavailable – charts cannot be saved in this browser mode.');
+        }
+        renderCharts();
+        if (!quiet) {
+            const first = sortCharts(S.charts).find(c => c.type === 'apt');
+            if (first) showChart(first);
+        }
+    }
+
+    const sortCharts = list =>
+        list.slice().sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
+
+    function renderCharts() {
+        const a = S.airport;
+        if (!a) return;
+        const typeSel = h('select', {
+            title: 'Chart type for new charts',
+            onchange: e => (S.typeSel = e.target.value)
+        }, h('option', { value: 'auto' }, 'Auto-detect type'),
+            TYPES.map(([v, l]) => h('option', { value: v }, l)));
+        typeSel.value = S.typeSel;
+
+        const fileIn = h('input', {
+            type: 'file', hidden: 'hidden', multiple: 'multiple',
+            accept: 'image/png,image/jpeg,image/webp,application/pdf',
+            onchange: e => { addFiles([...e.target.files]); e.target.value = ''; }
+        });
+
+        const parts = [
+            h('div', { class: 'gac-bar' },
+                btn('←', 'Back to search', () => { S.airport = null; runSearch(); if (!search.value) showMsg('Type an airport above, or tap 📍 for the nearest ones.'); }),
+                h('div', { class: 'gac-ttl' },
+                    h('b', {}, a.c + (a.i ? ' / ' + a.i : '')),
+                    h('small', {}, a.n))),
+            h('div', { class: 'gac-tools' },
+                typeSel,
+                btn('＋ Upload', 'Upload PNG / JPG / PDF charts (stored in this browser)', () => fileIn.click()),
+                btn('🔗 Link', 'Add a chart by image URL', () => addLink()),
+                fileIn)
+        ];
+
+        const sorted = sortCharts(S.charts);
+        if (!sorted.length) {
+            parts.push(h('div', { class: 'gac-msg' },
+                'No charts saved for ' + a.c + ' yet. Upload PNG/JPG/PDF files (or drop them on the viewer). ' +
+                'Charts stay in this browser.'));
+        } else {
+            for (const [type, label] of TYPES) {
+                const group = sorted.filter(c => c.type === type);
+                if (!group.length) continue;
+                parts.push(h('div', { class: 'gac-grp' }, label));
+                for (const c of group) {
+                    parts.push(h('div', { class: 'gac-crow' + (S.chart && S.chart.id === c.id ? ' on' : ''), 'data-id': c.id },
+                        h('button', { class: 'gac-cname', title: c.name, onclick: () => showChart(c) }, c.name),
+                        btn('✎', 'Rename', () => renameChart(c), 'gac-mini'),
+                        btn('✕', 'Delete', () => deleteChart(c), 'gac-mini')));
+                }
+            }
+        }
+
+        const enc = encodeURIComponent(a.c);
+        parts.push(h('div', { class: 'gac-links' },
+            h('a', { href: 'https://skyvector.com/airport/' + enc, target: '_blank', rel: 'noopener' }, 'SkyVector ↗'),
+            h('a', { href: 'https://ourairports.com/airports/' + enc + '/', target: '_blank', rel: 'noopener' }, 'OurAirports ↗'),
+            h('a', { href: 'https://www.google.com/search?q=' + enc + '+airport+charts+pdf', target: '_blank', rel: 'noopener' }, 'Find charts ↗')));
+
+        lower.replaceChildren(...parts);
+    }
+
+    function markActive() {
+        lower.querySelectorAll('.gac-crow').forEach(r =>
+            r.classList.toggle('on', !!S.chart && r.dataset.id === S.chart.id));
+    }
+
+    async function renameChart(c) {
+        const name = prompt('Chart name:', c.name);
+        if (!name || !name.trim()) return;
+        c.name = name.trim().slice(0, 80);
+        await store.put(c);
+        if (S.chart && S.chart.id === c.id) cap.textContent = c.name;
+        renderCharts();
+    }
+
+    async function deleteChart(c) {
+        if (!confirm('Delete "' + c.name + '"?')) return;
+        await store.del(c.id);
+        S.charts = S.charts.filter(x => x.id !== c.id);
+        if (S.chart && S.chart.id === c.id) closeChart();
+        renderCharts();
+        setStatus('Deleted ' + c.name);
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Adding charts (images, PDFs, links)
+     * ------------------------------------------------------------------ */
+    function loadScript(src) {
+        return new Promise((res, rej) => {
+            const s = document.createElement('script');
+            s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src));
+            document.head.appendChild(s);
+        });
+    }
+
+    let pdfReady = null;
+    function ensurePdfJs() {
+        if (!pdfReady) {
+            pdfReady = (async () => {
+                if (!window.pdfjsLib) await loadScript(PDFJS + 'pdf.min.js');
+                // Cross-origin workers are blocked, so wrap the worker in a same-origin blob.
+                const code = await (await fetch(PDFJS + 'pdf.worker.min.js')).text();
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+                return window.pdfjsLib;
+            })();
+            pdfReady.catch(() => { pdfReady = null; });
+        }
+        return pdfReady;
+    }
+
+    async function pdfToBlobs(file, maxPages = 12) {
+        const lib = await ensurePdfJs();
+        const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const out = [];
+        for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
+            const page = await doc.getPage(p);
+            const base = page.getViewport({ scale: 1 });
+            const scale = clamp(2600 / Math.max(base.width, base.height), 1, 3);
+            const vp = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(vp.width);
+            canvas.height = Math.round(vp.height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            out.push(await new Promise(r => canvas.toBlob(r, 'image/png')));
+        }
+        return { blobs: out, total: doc.numPages };
+    }
+
+    async function addFiles(files) {
+        if (!S.airport) return setStatus('Pick an airport first.');
+        let added = 0;
+        for (const f of files) {
+            const base = f.name.replace(/\.[^.]+$/, '');
+            try {
+                if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+                    setStatus('Converting PDF ' + f.name + '…');
+                    const { blobs, total } = await pdfToBlobs(f);
+                    for (let i = 0; i < blobs.length; i++) {
+                        const name = blobs.length > 1 ? base + ' p' + (i + 1) : base;
+                        await saveChart(name, blobs[i]);
+                        added++;
+                    }
+                    if (total > blobs.length) setStatus('Only the first ' + blobs.length + ' PDF pages were imported.');
+                } else if (/^image\/(png|jpeg|webp)$/.test(f.type)) {
+                    await saveChart(base, f);
+                    added++;
+                } else {
+                    setStatus('Skipped ' + f.name + ' (use PNG, JPG, WebP or PDF).');
+                }
+            } catch (e) {
+                setStatus('Failed: ' + f.name + ' – ' + e.message);
+            }
+        }
+        if (added) {
+            S.charts = await store.charts(S.airport.c);
+            renderCharts();
+            setStatus('Added ' + added + ' chart' + (added > 1 ? 's' : '') + ' to ' + S.airport.c + '.');
+        }
+    }
+
+    function saveChart(name, blob, url) {
+        const type = S.typeSel === 'auto' ? guessType(name) : S.typeSel;
+        return store.put({
+            id: uid(), icao: S.airport.c, name: name.slice(0, 80), type,
+            kind: url ? 'url' : 'blob', blob: blob || null, url: url || null, added: Date.now()
+        });
+    }
+
+    async function addLink() {
+        if (!S.airport) return;
+        const url = (prompt('Chart image URL (PNG / JPG):') || '').trim();
+        if (!/^https?:\/\//i.test(url)) return url && setStatus('Enter a full http(s) address.');
+        const guess = decodeURIComponent(url.split('/').pop().split('?')[0]).replace(/\.[^.]+$/, '') || 'Linked chart';
+        const name = (prompt('Chart name:', guess) || '').trim();
+        if (!name) return;
+        await saveChart(name, null, url);
+        S.charts = await store.charts(S.airport.c);
+        renderCharts();
+        setStatus('Linked chart added.');
+    }
+
+    // Drag & drop files onto the viewer
+    view.addEventListener('dragover', e => { e.preventDefault(); view.classList.add('drop'); });
+    view.addEventListener('dragleave', () => view.classList.remove('drop'));
+    view.addEventListener('drop', e => {
+        e.preventDefault();
+        view.classList.remove('drop');
+        if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]);
+    });
+
+    /* ------------------------------------------------------------------ *
+     *  Chart viewer: zoom / pan / rotate / night
+     * ------------------------------------------------------------------ */
+    const V = { x: 0, y: 0, s: 1, r: 0, fit: 1 };
+
+    function apply() {
+        img.style.transform =
+            `translate(-50%,-50%) translate(${V.x}px,${V.y}px) rotate(${V.r}deg) scale(${V.s})`;
+    }
+
+    function fit() {
+        if (!img.naturalWidth || !view.clientWidth || !view.clientHeight) return;
+        const sideways = V.r % 180 !== 0;
+        const w = sideways ? img.naturalHeight : img.naturalWidth;
+        const hh = sideways ? img.naturalWidth : img.naturalHeight;
+        V.fit = Math.min(view.clientWidth / w, view.clientHeight / hh) * 0.98;
+        V.s = V.fit; V.x = 0; V.y = 0;
+        apply();
+    }
+
+    function actualSize() { V.s = 1; V.x = 0; V.y = 0; apply(); }
+
+    function rotate() { V.r = (V.r + 90) % 360; fit(); }
+
+    // cx, cy are relative to the viewport centre
+    function zoomAt(f, cx, cy) {
+        if (!S.chart) return;
+        const ns = clamp(V.s * f, V.fit * 0.3, Math.max(V.fit * 14, 4));
+        const k = ns / V.s;
+        V.x = cx - (cx - V.x) * k;
+        V.y = cy - (cy - V.y) * k;
+        V.s = ns;
+        apply();
+    }
+
+    function toggleNight(force) {
+        prefs.night = force === undefined ? !prefs.night : force;
+        view.classList.toggle('night', prefs.night);
+        savePrefs();
+    }
+
+    function closeChart() {
+        S.chart = null;
+        if (S.objURL) { URL.revokeObjectURL(S.objURL); S.objURL = null; }
+        img.removeAttribute('src');
+        img.style.display = 'none';
+        ph.style.display = 'flex';
+        view.classList.remove('has');
+        markActive();
+    }
+
+    function showChart(c) {
+        if (c.kind === 'url' && /\.pdf([?#]|$)/i.test(c.url)) {
+            window.open(c.url, '_blank', 'noopener');
+            return setStatus('PDF links open in a new tab – upload the PDF to view it here.');
+        }
+        if (S.objURL) { URL.revokeObjectURL(S.objURL); S.objURL = null; }
+        S.chart = c;
+        V.r = 0;
+        const src = c.kind === 'url' ? c.url : (S.objURL = URL.createObjectURL(c.blob));
+        img.onload = () => {
+            img.style.width = img.naturalWidth + 'px';
+            img.style.height = img.naturalHeight + 'px';
+            img.style.display = 'block';
+            ph.style.display = 'none';
+            view.classList.add('has');
+            cap.textContent = c.name + ' · ' + TYPE_LABEL[c.type];
+            fit();
+            setStatus(c.name + ' – ' + img.naturalWidth + '×' + img.naturalHeight);
+        };
+        img.onerror = () => {
+            closeChart();
+            setStatus('Could not load "' + c.name + '"' + (c.kind === 'url' ? ' (check the link / site permissions).' : '.'));
+        };
+        img.src = src;
+        markActive();
+    }
+
+    view.addEventListener('wheel', e => {
+        if (!S.chart) return;
+        e.preventDefault();
+        const r = view.getBoundingClientRect();
+        zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+    }, { passive: false });
+
+    const ptrs = new Map();
+    let pinch = 0;
+    view.addEventListener('pointerdown', e => {
+        if (!S.chart || e.target.closest('#gac-tools')) return;
+        view.setPointerCapture(e.pointerId);
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2) {
+            const [a, b] = [...ptrs.values()];
+            pinch = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+    });
+    view.addEventListener('pointermove', e => {
+        const p = ptrs.get(e.pointerId);
+        if (!p) return;
+        const dx = e.clientX - p.x, dy = e.clientY - p.y;
+        p.x = e.clientX; p.y = e.clientY;
+        if (ptrs.size === 1) {
+            V.x += dx; V.y += dy; apply();
+        } else if (ptrs.size === 2) {
+            const [a, b] = [...ptrs.values()];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            const r = view.getBoundingClientRect();
+            if (pinch) zoomAt(d / pinch, (a.x + b.x) / 2 - r.left - r.width / 2, (a.y + b.y) / 2 - r.top - r.height / 2);
+            pinch = d;
+        }
+    });
+    const endPtr = e => { ptrs.delete(e.pointerId); pinch = 0; };
+    view.addEventListener('pointerup', endPtr);
+    view.addEventListener('pointercancel', endPtr);
+    view.addEventListener('dblclick', e => { if (S.chart && !e.target.closest('#gac-tools')) fit(); });
+
+    new ResizeObserver(() => { if (S.chart) fit(); }).observe(view);
+
+    /* ------------------------------------------------------------------ *
+     *  Mount into GeoFS
+     * ------------------------------------------------------------------ */
+    function mountLauncher() {
+        if (document.body.contains(launch)) return;
+        const bar = document.querySelector('.geofs-ui-bottom');
+        if (bar) {
+            launch.classList.remove('floating');
+            bar.appendChild(launch);
+        } else if (performance.now() > 45000) {
+            launch.classList.add('floating'); // GeoFS bar never appeared – use a floating button
+            document.body.appendChild(launch);
+        }
+    }
+
+    function init() {
+        document.head.appendChild(h('style', { id: 'gac-style' }, css));
+        document.body.appendChild(panel);
+        toggleNight(prefs.night);
+        panel.classList.toggle('wide', !!prefs.wide);
+        mountLauncher();
+        setInterval(mountLauncher, 1500); // survive GeoFS UI rebuilds
+
+        if (prefs.last && prefs.last.c) openAirport(prefs.last, true);
+        else showMsg('Type an airport above, or tap 📍 for the nearest ones.');
+        if (prefs.open) setOpen(true);
+        ensureAirportsLoaded();
+
+        window.GACWOAS = {
+            version: VERSION,
+            open: () => setOpen(true),
+            close: () => setOpen(false),
+            toggle: () => setOpen(!panel.classList.contains('open')),
+            airport: code => ensureAirportsLoaded().then(l => {
+                const hit = l && searchAirports(l, code)[0];
+                if (hit) { setOpen(true); return openAirport(hit); }
+            })
+        };
+        console.log('[GACWOAS] v' + VERSION + ' loaded');
+    }
+
+    if (document.body) init();
+    else document.addEventListener('DOMContentLoaded', init);
+})();
